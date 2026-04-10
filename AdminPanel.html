@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Admin - Error Free Image URL</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        body { font-family: 'Myanmar Text', sans-serif; background-color: #1e272e; color: white; padding: 15px; margin: 0;}
+        .box { background-color: #2f3640; max-width: 650px; margin: 15px auto; padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 5px; border: none; font-size: 15px; box-sizing: border-box; background: #ecf0f1; color: #2c3e50; font-weight:bold;}
+        button { width: 100%; padding: 12px; font-size: 16px; color: white; background-color: #27ae60; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-top: 10px; transition: 0.3s;}
+        .dashboard { display: flex; gap: 15px; justify-content: center; margin-bottom: 20px;}
+        .stat-card { background: #3498db; padding: 15px; border-radius: 8px; flex: 1; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.3);}
+        .stat-num { font-size: 30px; font-weight: bold; margin-top: 5px;}
+        .section-title { color: #f1c40f; margin-top: 0; font-size: 18px; border-bottom: 2px solid #f1c40f; padding-bottom: 5px;}
+        .list-item { background: #dcdde1; color: #2f3640; padding: 12px; margin-bottom: 10px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; font-size: 14px;}
+        .btn-edit { background-color: #f39c12; padding: 6px 12px; border-radius: 4px; border: none; color: white; cursor: pointer; margin-right: 5px;}
+        .btn-delete { background-color: #e74c3c; padding: 6px 12px; border-radius: 4px; border: none; color: white; cursor: pointer;}
+        .btn-ban { background-color: #c0392b; padding: 6px 10px; border-radius: 4px; border: none; color: white; cursor: pointer; margin-right: 5px;}
+        .btn-unban { background-color: #2ecc71; padding: 6px 10px; border-radius: 4px; border: none; color: white; cursor: pointer; margin-right: 5px;}
+        .btn-access { background-color: #3498db; padding: 6px 10px; border-radius: 4px; border: none; color: white; cursor: pointer; margin-right: 5px;}
+        .edit-mode-box { border: 2px solid #f39c12 !important; background: #3e3b2f !important; }
+        .badge { background: #8e44ad; color: white; padding: 3px 8px; border-radius: 10px; font-size: 11px; margin-left: 5px;}
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); }
+        .modal-content { background-color: #2f3640; margin: 10% auto; padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; border: 2px solid #3498db; }
+        .access-group { background: #1e272e; padding: 10px; margin-top: 10px; border-radius: 5px;}
+        .access-group h4 { margin: 0 0 10px 0; color: #f1c40f; border-bottom: 1px dashed #7f8c8d; padding-bottom: 5px;}
+        .mode-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 15px; border-bottom: 1px solid #333; padding-bottom: 5px;}
+        .mode-select { width: 140px; padding: 5px; font-size: 13px; background: #ecf0f1; border-radius: 4px; border: 1px solid #bdc3c7;}
+        .scrollable-box { max-height: 400px; overflow-y: auto; padding-right: 5px; margin-top: 10px; }
+        .scrollable-box::-webkit-scrollbar { width: 6px; }
+        .scrollable-box::-webkit-scrollbar-thumb { background: #7f8c8d; border-radius: 4px; }
+        #adminLoginUI { max-width: 350px; margin: 100px auto; text-align: center; }
+        #mainAdminUI { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="adminLoginUI" class="box">
+        <h2 style="color: #f1c40f;">👑 Admin Security Gateway</h2>
+        <input type="email" id="adminEmail" placeholder="Admin Email (admin@v9.com)">
+        <input type="password" id="adminPass" placeholder="Password">
+        <button onclick="adminLogin()">🔐 လော့ဂ်အင် ဝင်မည်</button>
+        <p onclick="resetPassword()" style="color: #3498db; cursor: pointer; font-size: 14px; text-decoration: underline; margin-top: 15px;">🔑 စကားဝှက် မေ့နေပါသလား?</p>
+        <p id="loginError" style="color: #e74c3c; font-weight: bold; margin-top: 10px;"></p>
+    </div>
+
+    <div id="mainAdminUI">
+        <div style="display: flex; justify-content: space-between; align-items: center; max-width: 650px; margin: 10px auto;">
+            <h2 style="color: #f1c40f; margin: 0;">👑 EdTech Business Admin</h2>
+            <button style="width: auto; padding: 8px 15px; background: #c0392b; margin: 0;" onclick="adminLogout()">🚪 ထွက်မည်</button>
+        </div>
+
+        <div class="box dashboard" style="background: transparent; box-shadow: none; padding: 0;">
+            <div class="stat-card" style="background: #8e44ad;"><div>👥 စုစုပေါင်း ကျောင်းသား</div><div class="stat-num" id="totalStudents">0</div></div>
+            <div class="stat-card" style="background: #27ae60;"><div>📝 အပ်နှံပြီး အဖြေလွှာ</div><div class="stat-num" id="totalExams">0</div></div>
+        </div>
+
+        <div class="box" id="uploadBox">
+            <h3 class="section-title" id="formTitle">✏️ မေးခွန်း အသစ် တင်ရန်</h3>
+            <input type="hidden" id="editQuestionId">
+            <div style="display: flex; gap: 10px;"><input type="text" id="gradeName" list="gradeList" placeholder="အတန်း (Grade-4)"><datalist id="gradeList"></datalist><input type="text" id="subjectName" list="subList" placeholder="ဘာသာရပ် (English)"><datalist id="subList"></datalist></div>
+            <div style="display: flex; gap: 10px; align-items: center; background: #c0392b; padding: 5px 10px; border-radius: 5px; margin-top: 5px;"><input type="text" id="chapterYear" list="yearList" placeholder="အခန်း (Unit-1)" style="margin:0;"><datalist id="yearList"></datalist><input type="number" id="examTime" placeholder="အချိန် (မိနစ်)" style="margin:0; border: 2px solid #f1c40f;"></div>
+            <textarea id="questionText" placeholder="မေးခွန်းစာသား..." style="height: 80px; margin-top: 15px;"></textarea>
+            
+            <!-- 🌟 Image URL အကွက် 🌟 -->
+            <label style="color: #f1c40f; font-weight: bold; margin-top: 10px; display: block;">🌐 ဓာတ်ပုံလင့်ခ် (Image URL) ထည့်ရန် - (မထည့်လည်း ရပါသည်):</label>
+            <input type="text" id="qImageUrl" placeholder="ဥပမာ - https://i.imgur.com/yourimage.jpg" style="border: 2px dashed #f1c40f; background: #3e3b2f; color: #f1c40f;">
+            
+            <label style="color: #3498db; font-weight: bold; margin-top: 10px; display: block;">မေးခွန်း အမျိုးအစား:</label>
+            <select id="qType" onchange="toggleInputs()" style="border: 2px solid #3498db;"><option value="mcq">🔠 ရွေးချယ်စရာ (MCQ - A,B,C,D)</option><option value="tf">⚖️ မှား/မှန် (True or False)</option><option value="fitb">✍️ ကွက်လပ်ဖြည့် (Fill in the Blank)</option></select>
+            
+            <div id="mcqInputs"><div style="display: flex; gap:10px;"><input type="text" id="optA" placeholder="A"><input type="text" id="optB" placeholder="B"></div><div style="display: flex; gap:10px;"><input type="text" id="optC" placeholder="C"><input type="text" id="optD" placeholder="D"></div><label style="color: #2ecc71; font-weight: bold;">အဖြေမှန် ရွေးပါ:</label><select id="correctAnswerMCQ"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select></div>
+            <div id="tfInputs" style="display: none;"><label style="color: #2ecc71; font-weight: bold;">အဖြေမှန် ရွေးပါ:</label><select id="correctAnswerTF"><option value="True">✅ မှန် (True)</option><option value="False">❌ မှား (False)</option></select></div>
+            <div id="fitbInputs" style="display: none;"><label style="color: #2ecc71; font-weight: bold;">အဖြေမှန် ရိုက်ထည့်ပါ:</label><input type="text" id="correctAnswerFITB" placeholder="အဖြေမှန် (ဥပမာ - Apple)"></div>
+
+            <div style="display: flex; gap: 10px;"><button id="btnSubmit" onclick="uploadOrUpdateQuestion()">🚀 မေးခွန်း တင်မည်</button><button id="btnCancelEdit" style="display: none; background: #7f8c8d;" onclick="cancelEdit()">❌ ဖျက်မည်</button></div>
+            <p id="msg" style="color: #2ecc71; font-weight: bold; text-align: center; margin-top: 10px;"></p>
+        </div>
+
+        <div class="box" style="border: 2px dashed #3498db;">
+            <h3 class="section-title" style="color: #3498db; border-color: #3498db;">📂 မေးခွန်းများ စီမံရန်</h3>
+            <div style="display: flex; gap: 5px;"><select id="viewGradeSelect" onchange="loadViewSubjects()"></select><select id="viewSubSelect" onchange="loadViewYears()"></select><select id="viewYearSelect"></select></div>
+            <div style="display: flex; gap: 5px;"><button style="background-color: #3498db; flex: 1;" onclick="viewQuestions()">⬇️ ဆွဲထုတ်မည်</button><button id="btnHideQs" style="background-color: #7f8c8d; flex: 1; display: none;" onclick="hideQuestions()">❌ ပြန်ဖျောက်မည်</button></div>
+            <div id="questionListContainer" class="scrollable-box"></div>
+        </div>
+
+        <div class="box" style="border: 2px dashed #9b59b6;">
+            <h3 class="section-title" style="color: #9b59b6; border-color: #9b59b6;">👥 ကျောင်းသား အကောင့်များ စီမံရန်</h3>
+            <div style="display: flex; gap: 5px;"><input type="text" id="studentUser" placeholder="Username"><input type="text" id="studentPass" placeholder="Password"><input type="text" id="studentGrade" list="gradeList" placeholder="အတန်း"></div><button style="background-color: #8e44ad;" onclick="createStudent()">အကောင့်သစ် ဖွင့်မည်</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;"><h4 style="margin: 0; color: #dcdde1;">မှတ်ပုံတင်ထားသော ကျောင်းသားများ:</h4><button id="btnToggleStudents" onclick="toggleStudentList()" style="width: auto; padding: 5px 10px; margin: 0; background: #7f8c8d;">❌ ဖျောက်မည်</button></div>
+            <div id="studentListContainer" class="scrollable-box"></div>
+        </div>
+
+        <div class="box" style="border: 2px solid #e67e22;">
+            <h3 class="section-title" style="color: #e67e22; border-color: #e67e22;">📊 အမှတ်စာရင်းများ</h3>
+            <input type="text" id="searchScore" onkeyup="renderScores()" placeholder="🔍 ကျောင်းသားနာမည် (သို့) ဘာသာရပ် ရှာရန်..." style="border: 2px solid #e67e22; background: #fff; color:#333;">
+            <div id="scoreListContainer" class="scrollable-box"></div>
+        </div>
+    </div> 
+
+    <!-- ACCESS MODAL -->
+    <div id="accessModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-top: 0; color: #3498db; border-bottom: 2px solid #3498db; padding-bottom: 10px;">🔑 ဖြေဆိုခွင့် စီမံရန် <br><span id="accessUserName" style="color: #f1c40f; font-size: 16px;"></span></h3>
+            <div id="accessCheckboxes" style="max-height: 300px; overflow-y: auto;"></div>
+            <button onclick="saveAccess()">💾 ဖြေဆိုခွင့်များ သိမ်းဆည်းမည်</button><button style="background-color: #e74c3c;" onclick="closeModal()">❌ ပိတ်မည်</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { apiKey: "AIzaSyAasSv3aFD0e2WGL_XcD7BKby1BEQaRzfI", authDomain: "myquizapp-d62a2.firebaseapp.com", databaseURL: "https://myquizapp-d62a2-default-rtdb.asia-southeast1.firebasedatabase.app", projectId: "myquizapp-d62a2", storageBucket: "myquizapp-d62a2.firebasestorage.app", messagingSenderId: "605216183493", appId: "1:605216183493:web:3e473197d9ad55af440cac" };
+        firebase.initializeApp(firebaseConfig); const db = firebase.database();
+        
+        let dbData = {}; let currentLoadedQuestions = {}; let currentAccessUser = ""; let currentAccessGrade = ""; let globalScoresData = null; 
+
+        function adminLogin() { let e = document.getElementById('adminEmail').value.trim(); let p = document.getElementById('adminPass').value.trim(); document.getElementById('loginError').innerText = "စစ်ဆေးနေပါသည်..."; firebase.auth().signInWithEmailAndPassword(e, p).catch((error) => { document.getElementById('loginError').innerText = "❌ အကောင့် (သို့) စကားဝှက် မှားယွင်းနေပါသည်။"; }); }
+        function resetPassword() { let e = document.getElementById('adminEmail').value.trim(); if(!e) { document.getElementById('loginError').innerText = "⚠️ ကျေးဇူးပြု၍ Admin Email အကွက်တွင် အီးမေးလ် အရင်ရိုက်ထည့်ပါ!"; return; } firebase.auth().sendPasswordResetEmail(e).then(() => { alert("✅ သင့်အီးမေးလ်သို့ စကားဝှက် အသစ်ပြောင်းရန် လင့်ခ် ပို့ပေးလိုက်ပါပြီ! အီးမေးလ်ဝင်စစ်ပါ။"); }).catch((error) => { document.getElementById('loginError').innerText = "❌ အီးမေးလ် မှားယွင်းနေပါသည် (သို့) အကောင့်မရှိပါ။"; }); }
+        function adminLogout() { firebase.auth().signOut(); }
+        firebase.auth().onAuthStateChanged((user) => { if (user) { document.getElementById('adminLoginUI').style.display = 'none'; document.getElementById('mainAdminUI').style.display = 'block'; loadAdminData(); } else { document.getElementById('adminLoginUI').style.display = 'block'; document.getElementById('mainAdminUI').style.display = 'none'; } });
+
+        function loadAdminData() { db.ref('quiz').on('value', (snapshot) => { if(snapshot.exists()) { dbData = snapshot.val(); updateAutoSuggestLists(); updateViewDropdowns(); } }); db.ref('users').on('value', (snap) => { document.getElementById('totalStudents').innerText = snap.exists() ? Object.keys(snap.val()).length : 0; viewStudents(snap); }); db.ref('progress').on('value', (snap) => { globalScoresData = snap.exists() ? snap.val() : null; renderScores(); }); }
+
+        function updateAutoSuggestLists() { let grades=new Set(); let subs=new Set(); let years=new Set(); Object.keys(dbData).forEach(g=>{grades.add(g); Object.keys(dbData[g]).forEach(s=>{subs.add(s); Object.keys(dbData[g][s]).forEach(y=>{years.add(y);});});}); document.getElementById('gradeList').innerHTML = Array.from(grades).map(g=>`<option value="${g}">`).join(''); document.getElementById('subList').innerHTML = Array.from(subs).map(s=>`<option value="${s}">`).join(''); document.getElementById('yearList').innerHTML = Array.from(years).map(y=>`<option value="${y}">`).join(''); }
+        function updateViewDropdowns() { let html="<option value=''>အတန်း...</option>"; Object.keys(dbData).forEach(g=>html+=`<option value="${g}">${g}</option>`); document.getElementById('viewGradeSelect').innerHTML = html; }
+        function loadViewSubjects() { let g = document.getElementById('viewGradeSelect').value; let sSel = document.getElementById('viewSubSelect'); sSel.innerHTML="<option value=''>ဘာသာရပ်...</option>"; document.getElementById('viewYearSelect').innerHTML="<option value=''>အခန်း...</option>"; if(g&&dbData[g]) { let html="<option value=''>ဘာသာရပ်...</option>"; Object.keys(dbData[g]).forEach(s=>html+=`<option value="${s}">${s}</option>`); sSel.innerHTML=html; } }
+        function loadViewYears() { let g=document.getElementById('viewGradeSelect').value; let s=document.getElementById('viewSubSelect').value; let ySel=document.getElementById('viewYearSelect'); ySel.innerHTML="<option value=''>အခန်း...</option>"; if(g&&s&&dbData[g][s]) { let html="<option value=''>အခန်း...</option>"; Object.keys(dbData[g][s]).forEach(y=>html+=`<option value="${y}">${y}</option>`); ySel.innerHTML=html; } }
+        function toggleInputs() { let type = document.getElementById('qType').value; document.getElementById('mcqInputs').style.display = (type === 'mcq') ? 'block' : 'none'; document.getElementById('tfInputs').style.display = (type === 'tf') ? 'block' : 'none'; document.getElementById('fitbInputs').style.display = (type === 'fitb') ? 'block' : 'none'; }
+
+        function uploadOrUpdateQuestion() { 
+            let qId = document.getElementById('editQuestionId').value; let g = document.getElementById('gradeName').value.trim(); let s = document.getElementById('subjectName').value.trim(); let y = document.getElementById('chapterYear').value.trim(); let t = document.getElementById('examTime').value.trim(); let qText = document.getElementById('questionText').value.trim(); let type = document.getElementById('qType').value;
+            if(!g||!s||!y||!qText) return alert("အခြေခံ အချက်အလက်များ ဖြည့်ပါ!"); 
+            if(t) db.ref('quiz_meta/'+g+'/'+s+'/'+y).set({ duration: t });
+            
+            let payload = { question: qText, type: type };
+            
+            let imgUrl = document.getElementById('qImageUrl').value.trim();
+            if(imgUrl !== "") { payload.imageUrl = imgUrl; }
+
+            if(type === 'mcq') { payload.optionA = document.getElementById('optA').value; payload.optionB = document.getElementById('optB').value; payload.optionC = document.getElementById('optC').value; payload.optionD = document.getElementById('optD').value; payload.correct = document.getElementById('correctAnswerMCQ').value; if(!payload.optionA || !payload.optionB) return alert("MCQ အတွက် အဖြေများ ထည့်ပါ!"); } 
+            else if (type === 'tf') { payload.correct = document.getElementById('correctAnswerTF').value; } 
+            else if (type === 'fitb') { payload.correct = document.getElementById('correctAnswerFITB').value.trim(); if(!payload.correct) return alert("ကွက်လပ်ဖြည့် အဖြေမှန် ထည့်ပါ!"); }
+
+            if(qId) { db.ref('quiz/'+g+'/'+s+'/'+y+'/'+qId).update(payload).then(()=>{ document.getElementById('msg').innerText="✅ ပြင်ဆင်ပြီးပါပြီ!"; cancelEdit(); viewQuestions(); }).catch(e=>alert("ရေးခွင့်မရှိပါ: " + e.message)); } 
+            else { db.ref('quiz/'+g+'/'+s+'/'+y).push().set(payload).then(()=>{ document.getElementById('msg').innerText="✅ အသစ်တင်ပြီးပါပြီ!"; clearInputs(); setTimeout(()=>{document.getElementById('msg').innerText="";},3000); }).catch(e=>alert("ရေးခွင့်မရှိပါ: " + e.message)); }
+        }
+
+        function editQuestion(qId) { 
+            let q = currentLoadedQuestions[qId]; if(!q) return; document.getElementById('uploadBox').classList.add("edit-mode-box"); document.getElementById('formTitle').innerText="📝 ပြင်ဆင်ရန်"; document.getElementById('btnSubmit').innerText="💾 သိမ်းမည်"; document.getElementById('btnCancelEdit').style.display="block"; window.scrollTo(0,0); document.getElementById('editQuestionId').value=qId; document.getElementById('gradeName').value=document.getElementById('viewGradeSelect').value; document.getElementById('subjectName').value=document.getElementById('viewSubSelect').value; document.getElementById('chapterYear').value=document.getElementById('viewYearSelect').value; document.getElementById('questionText').value=q.question; 
+            
+            document.getElementById('qImageUrl').value = q.imageUrl || "";
+
+            let type = q.type || 'mcq'; document.getElementById('qType').value = type; toggleInputs();
+            if (type === 'mcq') { document.getElementById('optA').value=q.optionA || ""; document.getElementById('optB').value=q.optionB || ""; document.getElementById('optC').value=q.optionC || ""; document.getElementById('optD').value=q.optionD || ""; document.getElementById('correctAnswerMCQ').value=q.correct || "A"; } else if (type === 'tf') { document.getElementById('correctAnswerTF').value=q.correct || "True"; } else if (type === 'fitb') { document.getElementById('correctAnswerFITB').value=q.correct || ""; }
+            db.ref('quiz_meta/'+document.getElementById('gradeName').value+'/'+document.getElementById('subjectName').value+'/'+document.getElementById('chapterYear').value).once('value').then(snap=>{ if(snap.exists()) document.getElementById('examTime').value=snap.val().duration; }); 
+        }
+        function cancelEdit() { document.getElementById('uploadBox').classList.remove("edit-mode-box"); document.getElementById('formTitle').innerText="✏️ အသစ်တင်ရန်"; document.getElementById('btnSubmit').innerText="🚀 တင်မည်"; document.getElementById('btnCancelEdit').style.display="none"; document.getElementById('editQuestionId').value=""; clearInputs(); }
+        function clearInputs() { document.getElementById('questionText').value=""; document.getElementById('optA').value=""; document.getElementById('optB').value=""; document.getElementById('optC').value=""; document.getElementById('optD').value=""; document.getElementById('correctAnswerFITB').value=""; document.getElementById('qImageUrl').value=""; }
+        
+        function viewQuestions() { 
+            let g=document.getElementById('viewGradeSelect').value; let s=document.getElementById('viewSubSelect').value; let y=document.getElementById('viewYearSelect').value; 
+            if(!g||!s||!y) return alert("ကျေးဇူးပြု၍ အတန်း၊ ဘာသာရပ်နှင့် အခန်းကို အရင်ရွေးချယ်ပါ။"); 
+            db.ref('quiz/'+g+'/'+s+'/'+y).once('value').then((snapshot)=>{ 
+                if(snapshot.exists()) { 
+                    currentLoadedQuestions=snapshot.val(); let html=""; 
+                    snapshot.forEach((child)=>{ 
+                        let q=child.val(); let qId=child.key; let badge = q.type === 'fitb' ? '<span class="badge">FITB</span>' : (q.type === 'tf' ? '<span class="badge">T/F</span>' : '<span class="badge">MCQ</span>'); 
+                        let imgBadge = (q.imageUrl && q.imageUrl !== "") ? '<span class="badge" style="background:#f39c12;">🖼️ ပုံပါသည်</span>' : '';
+                        html+=`<div class="list-item"><span style="flex-grow: 1;"><b>${q.question}</b> ${badge} ${imgBadge}<br><span style="color:#27ae60;">Ans: ${q.correct}</span></span><div><button class="btn-edit" onclick="editQuestion('${qId}')">ပြင်</button><button class="btn-delete" onclick="deleteQuestion('${g}', '${s}', '${y}', '${qId}')">ဖျက်</button></div></div>`; 
+                    }); 
+                    document.getElementById('questionListContainer').innerHTML=html; document.getElementById('btnHideQs').style.display = "block";
+                } else { document.getElementById('questionListContainer').innerHTML="<p>မေးခွန်းမရှိပါ။</p>"; document.getElementById('btnHideQs').style.display = "none"; } 
+            }); 
+        }
+        function hideQuestions() { document.getElementById('questionListContainer').innerHTML = ""; document.getElementById('btnHideQs').style.display = "none"; document.getElementById('viewGradeSelect').value = ""; document.getElementById('viewSubSelect').innerHTML = "<option value=''>ဘာသာရပ်...</option>"; document.getElementById('viewYearSelect').innerHTML = "<option value=''>အခန်း...</option>"; }
+        function deleteQuestion(g,s,y,qId) { if(confirm("ဖျက်မည်?")) { db.ref('quiz/'+g+'/'+s+'/'+y+'/'+qId).remove().then(()=>viewQuestions()); } }
+
+        function createStudent() { let u=document.getElementById('studentUser').value.trim(); let p=document.getElementById('studentPass').value.trim(); let g=document.getElementById('studentGrade').value.trim(); if(!u||!p||!g) return; db.ref('users/'+u).set({ password: p, allowedGrade: g, status: "active", access: {} }).catch(e=>alert("ရေးခွင့်မရှိပါ: " + e.message)); document.getElementById('studentUser').value=""; document.getElementById('studentPass').value=""; }
+        function toggleStudentList() { let container = document.getElementById('studentListContainer'); let btn = document.getElementById('btnToggleStudents'); if (container.style.display === "none") { container.style.display = "block"; btn.innerText = "❌ ဖျောက်မည်"; btn.style.background = "#7f8c8d"; } else { container.style.display = "none"; btn.innerText = "👁️ ကြည့်မည်"; btn.style.background = "#3498db"; } }
+        function viewStudents(snapshot) { if(snapshot.exists()) { let html = ""; snapshot.forEach((child) => { let uName = child.key; let uData = child.val(); let isBanned = uData.status === "banned"; let banBtn = isBanned ? `<button class="btn-unban" onclick="toggleBan('${uName}', 'active')">🔓</button>` : `<button class="btn-ban" onclick="toggleBan('${uName}', 'banned')">🚫</button>`; html += `<div class="list-item" style="${isBanned ? 'background:#fadbd8;' : ''}"><span style="flex-grow: 1;"><b style="font-size: 16px;">👤 ${uName}</b> <br><span style="color:#e67e22; font-weight:bold;">🔑 ${uData.password}</span> | <span style="color:#2980b9; font-weight:bold;">📚 ${uData.allowedGrade}</span> ${isBanned ? '<b style="color:red;">(BANNED)</b>' : ''}</span><div><button class="btn-access" onclick="openAccessModal('${uName}', '${uData.allowedGrade}')">🔑 ဖြေဆိုခွင့်</button>${banBtn}<button class="btn-delete" onclick="deleteStudent('${uName}')">ဖျက်</button></div></div>`; }); document.getElementById('studentListContainer').innerHTML = html; } else { document.getElementById('studentListContainer').innerHTML = "<p>ကျောင်းသား မရှိသေးပါ။</p>"; } }
+        function toggleBan(uName, newStatus) { if(confirm("သေချာပါသလား?")) db.ref('users/'+uName).update({ status: newStatus }); }
+        function deleteStudent(uName) { if(confirm("ဖျက်မည်?")) db.ref('users/'+uName).remove(); }
+
+        function openAccessModal(uName, uGrade) { currentAccessUser = uName; currentAccessGrade = uGrade; document.getElementById('accessUserName').innerText = uName + " (" + uGrade + ")"; document.getElementById('accessModal').style.display = 'block'; db.ref('quiz/' + uGrade).once('value').then(quizSnap => { let allQuizzes = quizSnap.exists() ? quizSnap.val() : {}; db.ref('users/' + uName + '/access/' + uGrade).once('value').then(accSnap => { let userAccess = accSnap.exists() ? accSnap.val() : {}; let html = ""; if(Object.keys(allQuizzes).length === 0) { html = "<p style='color:#e74c3c;'>ဤအတန်းတွင် မေးခွန်းများ မရှိသေးပါ။</p>"; } else { Object.keys(allQuizzes).forEach(sub => { html += `<div class="access-group"><h4>📘 ${sub}</h4>`; Object.keys(allQuizzes[sub]).forEach(year => { let currentMode = userAccess[sub] ? userAccess[sub][year] : "none"; if(currentMode === true) currentMode = "exam"; html += `<div class="mode-row"><span>${year}</span><select class="mode-select" data-sub="${sub}" data-year="${year}"><option value="none" ${!currentMode || currentMode === "none" ? "selected" : ""}>🔒 ပိတ်မည်</option><option value="practice" ${currentMode === "practice" ? "selected" : ""}>🎯 လေ့ကျင့်ခန်း</option><option value="exam" ${currentMode === "exam" ? "selected" : ""}>📝 စာမေးပွဲစစ်</option></select></div>`; }); html += `</div>`; }); } document.getElementById('accessCheckboxes').innerHTML = html; }); }); }
+        function saveAccess() { let selects = document.querySelectorAll('.mode-select'); let accessData = {}; selects.forEach(sel => { let mode = sel.value; if(mode !== "none") { let sub = sel.getAttribute('data-sub'); let year = sel.getAttribute('data-year'); if(!accessData[sub]) accessData[sub] = {}; accessData[sub][year] = mode; } }); db.ref('users/' + currentAccessUser + '/access/' + currentAccessGrade).set(accessData).catch(e=>alert("ရေးခွင့်မရှိပါ: "+e.message)).then(() => { closeModal(); alert("✅ Mode များ သတ်မှတ်ပြီးပါပြီ!"); }); }
+        function closeModal() { document.getElementById('accessModal').style.display = 'none'; }
+
+        function renderScores() { let container = document.getElementById('scoreListContainer'); if(!globalScoresData) { container.innerHTML="<p>အမှတ်စာရင်း မရှိသေးပါ။</p>"; document.getElementById('totalExams').innerText = 0; return; } let searchInput = document.getElementById('searchScore').value.toLowerCase(); let html=""; let totalExamsCount = 0; Object.keys(globalScoresData).forEach((userName)=>{ let userRecords = globalScoresData[userName]; Object.keys(userRecords).forEach(recordId=>{ totalExamsCount++; let r = userRecords[recordId]; let searchableText = `${userName} ${r.grade} ${r.subject} ${r.year}`.toLowerCase(); if(searchableText.includes(searchInput)) { html+=`<div class="list-item" style="display:block; border-left: 4px solid #27ae60;"><div style="display:flex; justify-content:space-between;"><b>👤 ${userName}</b> <button class="btn-delete" onclick="deleteScore('${userName}', '${recordId}')">ဖျက်</button></div><div style="font-size:13px; color:#7f8c8d;">📅 ${r.date}</div><div style="margin:5px 0; font-weight:bold;">${r.grade} ➔ ${r.subject} (${r.year}) <span style="color:#3498db">[${r.mode || 'exam'}]</span></div><div style="color:#e74c3c; font-weight:bold;">🎯 ရမှတ်: ${r.score}</div></div>`; } }); }); document.getElementById('totalExams').innerText = totalExamsCount; container.innerHTML = html === "" ? "<p style='color:#e74c3c;'>ရှာဖွေတွေ့ရှိခြင်း မရှိပါ။</p>" : html; }
+        function deleteScore(userName, recordId) { if(confirm("ဖျက်မည်?")) db.ref('progress/'+userName+'/'+recordId).remove(); }
+    </script>
+</body>
+</html>
